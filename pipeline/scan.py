@@ -88,6 +88,13 @@ def main():
             cands += [j for j in np.argsort(-np.where(m, pot, -1)) if m[j] and j not in seen and trp[j] >= 88 and R['px'][j] > R['ma50'][j]][:10]
     seen = set(cands)
     cands += [j for j in np.argsort(-np.where(ok, pot, -1)) if ok[j] and j not in seen and R['r_pct'][j] >= 93 and R['px'][j] > R['ma50'][j]][:25]
+    # ---- names strong on the short windows: short-term trend holding, best return over the last 10/20/60 sessions, overall and in each size tier
+    stq = ok & (np.nan_to_num(R['st'], nan=-1) >= core.ST_GATE)
+    for w in core.ST_WINS:
+        v = np.where(stq & np.isfinite(R['r%d' % w]), R['r%d' % w], -9.0)
+        cands += [j for j in np.argsort(-v)[:core.ST_TOP] if v[j] > -9]
+        for name, lo, hi, key in core.TIERS:
+            if int((ok & (tkey == key)).sum()) > core.TIER_WHOLE: cands += [j for j in np.argsort(-np.where(tkey == key, v, -9.0))[:core.ST_TIER] if v[j] > -9 and tkey[j] == key]
     cands = list(dict.fromkeys(int(j) for j in cands))
     rows = []
     for j in range(N):

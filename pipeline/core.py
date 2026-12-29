@@ -21,7 +21,10 @@ def month_legs(sess):
         out.append(('%04d-%02d' % (y, m), idx[-1]))
     return out
 MIN_PX, MIN_DV = 1.0, 1.0e6
-TIER_TOP, TIER_BUF, TIER_WHOLE = 100, 20, 180      # 구간별 표시 순위 수, 추적 여유분, 이 수 이하인 구간은 통째로 추적
+TIER_TOP, TIER_BUF, TIER_WHOLE = 100, 20, 180
+ST_WINS = (10, 20, 60)          # sessions of the short return windows (Recent)
+ST_GATE = 70                    # short-term trend score a name needs to be listed under Recent
+ST_TOP, ST_TIER = 150, 65       # short-window leaders followed after a scan: best overall and best in each size tier, per window      # 구간별 표시 순위 수, 추적 여유분, 이 수 이하인 구간은 통째로 추적
 def tier_of(mc):
     """market cap in $B -> tier key ('' when unknown)"""
     if mc is None or not (mc == mc): return ''
@@ -211,6 +214,27 @@ def metrics(A, V, sessions, te=None):
         per = np.where(cntp >= 20, ((A[seg] > ma[50][seg]) & okp).sum(0) / np.maximum(cntp, 1), np.nan)
     else: per = np.full(N, np.nan)
     R['persist'] = per
+    # --- short window: returns over 5/10/20/60 sessions and a short-term trend score (100 points)
+    for n in (5, 10, 20, 60):
+        R['r%d' % n] = px / A[te - n] - 1 if te - n >= 0 else np.full(N, np.nan)
+    w60 = A[max(0, te - 59):te + 1]; f60 = np.isfinite(w60)
+    R['hi60'] = np.where(f60.any(0), px / np.where(f60, w60, -np.inf).max(0) - 1, np.nan)      # 0 = at the highest close of the last 60 sessions
+    sp = np.zeros(N); sm = np.zeros(N)
+    for a_, b_ in ((5, 10), (10, 20), (20, 50)):                       # short alignment, 8 each
+        ok = np.isfinite(ma[a_][te]) & np.isfinite(ma[b_][te]); sp += 8 * (ok & (ma[a_][te] > ma[b_][te])); sm += 8 * ok
+    for n in (5, 10, 20, 50):                                          # close above the line, 5 each
+        ok = np.isfinite(ma[n][te]); sp += 5 * (ok & (px > ma[n][te])); sm += 5 * ok
+    for n in (10, 20, 50):                                             # line higher than 5 sessions ago, 6 each
+        if te - 5 < 0: continue
+        ok = np.isfinite(ma[n][te]) & np.isfinite(ma[n][te - 5]); sp += 6 * (ok & (ma[n][te] > ma[n][te - 5])); sm += 6 * ok
+    w1 = max(0, te - 9)
+    c10 = np.isfinite(mid[w1:te + 1]).sum(0)
+    stay10 = np.where(c10 >= 5, ((A[w1:te + 1] >= mid[w1:te + 1]) & np.isfinite(mid[w1:te + 1])).sum(0) / np.maximum(c10, 1), np.nan)
+    oks = np.isfinite(pb) & np.isfinite(stay10)                        # Bollinger, 20
+    sp += np.where(oks, 5 * (px >= mid[te]) + 7 * np.nan_to_num(stay10) + 8 * np.clip(np.nan_to_num(pb), 0, 1), 0); sm += 20 * oks
+    okh = np.isfinite(R['hi60'])                                       # near the 60-session high, 18: 0 at 15% below, full at the high
+    sp += np.where(okh, 18 * np.clip((np.nan_to_num(R['hi60']) + 0.15) / 0.15, 0, 1), 0); sm += 18 * okh
+    R['st'] = np.where(sm >= 80, sp / np.maximum(sm, 1) * 100, np.nan)
     okp2 = np.isfinite(per); pts += np.where(okp2, 15 * np.nan_to_num(per), 0); mx += okp2 * 15
     R['trend'] = np.where(mx >= 60, pts / np.maximum(mx, 1) * 100, np.nan)
     R['trend_full'] = (mx >= 99.5)

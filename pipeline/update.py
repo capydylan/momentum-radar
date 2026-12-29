@@ -105,6 +105,8 @@ def main():
         if not months: months = Rg['months']
         for key, v in Rg.items():
             if isinstance(v, np.ndarray): R.setdefault(key, np.full(n, nan))[ks] = v
+        if te >= 20:                                         # the same trend score 20 sessions earlier, for the change column
+            R.setdefault('dtr', np.full(n, nan))[ks] = Rg['trend'] - core.metrics(A2[:, ks], np.full((T2, len(ks)), nan), S2, te=int(te) - 20)['trend']
     age = np.where(li >= 0, T2 - 1 - li, 10 ** 6)
     win = set(S2[-20:])
     quality = ['' if age[k] else ('interp%d' % len(xint[k] & win) if xint[k] & win else 'official') for k in range(n)]
@@ -133,6 +135,20 @@ def main():
         trp[m] = core.pct_rank(ret, m)[m]; ttp[m] = core.pct_rank(trend, m)[m]
     tcomp = np.sqrt(trp * ttp)
     pool = isf & el & ~dup & (uage <= STALE_MAX)
+    # ---- Recent: the tracked names that carry the latest close and whose short-term trend holds (score >= ST_GATE),
+    #      ordered by the return over the last 10/20/60 sessions, overall and inside each size tier
+    live = pool & (uage == 0); stv = np.full(N, nan); rw = {w: np.full(N, nan) for w in core.ST_WINS}
+    for i, k in k_of.items():
+        stv[i] = R['st'][k]
+        for w in core.ST_WINS: rw[w][i] = R['r%d' % w][k]
+    qual = live & (np.nan_to_num(stv, nan=-1) >= core.ST_GATE); sbest = {}; rlead = {}
+    def note(m, v):
+        ix = [i for i in np.argsort(-np.where(m, np.nan_to_num(v, nan=-9), -9)) if m[i] and np.isfinite(v[i])]
+        for a, i in enumerate(ix): sbest[i] = min(sbest.get(i, 10 ** 6), a + 1)
+        return ix
+    for w in core.ST_WINS:
+        rlead[w] = note(qual, rw[w])[:10]
+        for name, lo, hi, key in core.TIERS: note(qual & (tk == key), rw[w])
     order = [i for i in np.argsort(-np.where(pool, comp, -1)) if pool[i]]
     rank = {i: a + 1 for a, i in enumerate(order)}
     trank = {}; tier_rows = []
@@ -156,6 +172,7 @@ def main():
                  pctb=G('pctb', 2), bw=G('bw', 1, 100), stay=G('bb_stay', 0, 100), persist=G('persist', 0, 100), up=int(np.nan_to_num(R['up_months'][k])), conc=G('conc', 0, 100),
                  hist=int(u.get('hist', 0)), q=quality[k], tier=tname.get(tk[i], ''), tkey=str(tk[i]), trank=trank.get(i), tcomp=r1(tcomp[i], 1),
                  trpct=r1(trp[i], 1), ttpct=r1(ttp[i], 1), bbu=G('bb_up', 2), bbl=G('bb_lo', 2))
+        o.update(r10=G('r10', 1, 100), r20=G('r20', 1, 100), r60=G('r60', 1, 100), st=G('st', 1), hi60=G('hi60', 1, 100), dtr=r1(R['dtr'][k], 1) if 'dtr' in R else None)
         if age[k]: o['asof'] = S2[li[k]].isoformat()
         for key in months: o['mo_' + key.replace('-', '_')] = r1(R['mo_' + key][k] * 100, 1) if 'mo_' + key in R else None
         for w in core.MAS:
@@ -170,7 +187,7 @@ def main():
         ser.append(r)
     dump(ser, os.path.join(out, 'series.json'))
     # fetch priority for the next run: best rank first, whether overall or inside its tier; then the tracked names outside the ranking
-    pri = sorted(order, key=lambda i: (min(rank[i], trank.get(i, 10 ** 6)), rank[i]))
+    pri = sorted(order, key=lambda i: (min(rank[i], trank.get(i, 10 ** 6), sbest.get(i, 10 ** 6)), rank[i]))
     ranked = {U[i]['s'] for i in order}; rest = [s for s in tsym if s not in ranked]
     open(os.path.join(out, 'tracked.txt'), 'w').write('\n'.join('%s %s' % (x, U[ui[x]]['ex'] if x in ui else '') for x in [U[i]['s'] for i in pri] + rest) + '\n')
     t100 = set(order[:100])
@@ -195,11 +212,12 @@ def main():
                 u_a200=r1(np.mean(a200[el]) * 100, 0), u_a50=r1(np.mean(a50[el]) * 100, 0), t_med=r1(np.nanmedian(ret[T100]) * 100, 1), t_avg=r1(np.nanmean(ret[T100]) * 100, 1),
                 t_trend=r1(np.nanmean(trend[T100]), 1), cut=r1(comp[T100[-1]], 1), cut_ret=r1(np.nanmin(ret[T100]) * 100, 1), lead=U[T100[0]]['s'], lead_ret=r1(ret[T100[0]] * 100, 1),
                 lead_comp=r1(comp[T100[0]], 1), official=int(sum(1 for i in order if quality[k_of[i]] == 'official')), interp=int(sum(1 for i in order if quality[k_of[i]].startswith('interp'))),
-                outside=int(sum(r['outside'] for r in tier_rows)), built=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'))
+                outside=int(sum(r['outside'] for r in tier_rows)), recent=int(live.sum()), recent_q=int(qual.sum()), st_gate=core.ST_GATE, built=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'))
     dump([info], os.path.join(out, 'meta.json'))
     print('as of', S2[-1], '| tracked', n, '| ranked', len(order), '| fresh', nf, '| waiting', len(order) - nf, '| top100 cut', info['cut'], '| months', len(months))
     print('tiers (shown/fresh/outside):', ' '.join('%s %d/%d/%d' % (r['key'], r['shown'], r['fresh'], r['outside']) for r in tier_rows))
     print('issues:', issues[:40], '...' if len(issues) > 40 else '')
     print('top 10:', [(r['sym'], r['ret'], r['trend'], r['comp']) for r in top[:10]])
+    print('recent (20 sessions, trend score >= %d): %d of %d |' % (core.ST_GATE, int(qual.sum()), int(live.sum())), [(U[i]['s'], r1(rw[20][i] * 100, 1), r1(stv[i], 1)) for i in rlead[20]])
 
 if __name__ == '__main__': main()

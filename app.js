@@ -1,11 +1,11 @@
 (function () {
   const root = document.querySelector('.mr'); if (!root || !window.dash) return;
   const $$ = (s) => Array.from(root.querySelectorAll(s));
-  const TABS = ['overview', 'top100', 'sectors', 'chart', 'method'];
+  const TABS = ['overview', 'top100', 'recent', 'sectors', 'chart', 'method'];
   const MAS = [5, 10, 20, 50, 100, 200];
   const COL = { 5: '#e9b656', 10: '#ea9ac2', 20: '#5fd4bd', 50: '#7aa2f7', 100: '#b79cf5', 200: '#f2787c' };
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const st = { tab: 'overview', sort: 'rank', dir: 1, q: '', sector: '', idx: '', tier: '', bench: false, sym: null, range: 126, lines: { 5: 1, 10: 1, 20: 1, 50: 1, 100: 1, 200: 1, bb: 1 } };
+  const st = { tab: 'overview', sort: 'rank', dir: 1, q: '', sector: '', idx: '', tier: '', bench: false, rw: 20, rtier: '', rnew: false, rsort: 'rr', rdir: 1, sym: null, range: 126, lines: { 5: 1, 10: 1, 20: 1, 50: 1, 100: 1, 200: 1, bb: 1 } };
   const sign = (v, d) => (v > 0 ? '+' : '') + v.toFixed(d);
   const F = {
     txt: (v) => (v == null ? '—' : String(v)),
@@ -59,8 +59,9 @@
   function months() { const m = rows('meta'); const v = m && m.length && m[0].months ? String(m[0].months).split(',') : []; return v.slice(-7).map((k) => ({ f: 'mo_' + k.replace('-', '_'), label: +k.slice(5) + '월' })); }
   const HEAD = { rank: ['#', 1], sym: ['Ticker', 1, 'l'], name: ['Company', 0, 'l'], industry: ['Industry', 1, 'l'], comp: ['종합', 1], ret: ['6월 이후', 1], trend: ['추세점수', 1], align: ['정배열', 1], dots: ['이평 상회', 0], pctb: ['%B', 1], persist: ['50일선 위', 1], mcap: ['시총($B)', 1], dv: ['거래대금($M)', 1] };
   function expand(cols) { const out = []; cols.forEach((c) => { if (c === 'months') months().forEach((m) => out.push({ f: m.f, label: m.label, sort: 1, cell: moCell(m.f) })); else out.push({ f: c, label: HEAD[c][0], sort: HEAD[c][1], cls: HEAD[c][2], cell: CELL[c] }); }); return out; }
-  function buildHead(tr, cols) {
-    tr.replaceChildren(...cols.map((c) => { const th = h('th', c.cls || ''); if (c.sort) { const b = h('button', 'mr-sort', c.label); b.type = 'button'; b.dataset.sort = c.f; th.append(b); if (st.sort === c.f) th.setAttribute('aria-sort', st.dir === 1 ? 'ascending' : 'descending'); } else th.textContent = c.label; return th; }));
+  function buildHead(tr, cols, attr) {
+    const on = attr === 'rsort' ? st.rsort : st.sort, dir = attr === 'rsort' ? st.rdir : st.dir;
+    tr.replaceChildren(...cols.map((c) => { const th = h('th', c.cls || ''); if (c.sort) { const b = h('button', 'mr-sort', c.label); b.type = 'button'; b.dataset[attr || 'sort'] = c.f; th.append(b); if (on === c.f) th.setAttribute('aria-sort', dir === 1 ? 'ascending' : 'descending'); } else th.textContent = c.label; return th; }));
   }
   let TM = false;                     // tier mode: rank and score re-based inside one market-cap tier
   const TOPN = 100, TIERN = 100;
@@ -91,6 +92,43 @@
     sel.replaceChildren(new Option('섹터 전체', ''), ...secs.map((s) => new Option(s, s))); sel.value = st.sector;
     sel.onchange = () => { st.sector = sel.value; dash.draw('toprows'); };
   });
+
+  // ---------- Recent: return over the last 10/20/60 sessions x short-term trend
+  const RW = { 10: '2주', 20: '1개월', 60: '3개월' }, RTOP = 100, RTIER = 50;
+  const gate = () => { const m = rows('meta'); return m && m.length && m[0].st_gate != null ? m[0].st_gate : 70; };
+  const pc = (f) => (r) => h('td', (r[f] == null ? '' : r[f] >= 0 ? 'mr-teal' : 'mr-red') + (r._w === f ? ' mr-sel' : ''), F.pct(r[f]));
+  const RCELL = {
+    rr: (r) => h('td', '', r._rr == null ? '—' : String(r._rr)), sym: CELL.sym, name: CELL.name, industry: CELL.industry, dots: CELL.dots, mcap: CELL.mcap, ret: CELL.ret,
+    r10: pc('r10'), r20: pc('r20'), r60: pc('r60'),
+    st: (r) => { const td = h('td', '', F.num1(r.st)); if (r.st != null) bar(td, r.st / 100, r.st < gate() ? 'var(--amber)' : ''); return td; },
+    dtr: (r) => h('td', r.dtr == null ? '' : r.dtr > 0 ? 'mr-teal' : r.dtr < 0 ? 'mr-red' : '', r.dtr == null ? '—' : sign(r.dtr, 1)),
+    hi60: (r) => h('td', r.hi60 != null && r.hi60 > -0.05 ? 'mr-amber' : '', r.hi60 == null ? '—' : r.hi60 > -0.05 ? '신고가' : F.pct(r.hi60)),
+    rank0: (r) => h('td', r.rank <= TOPN ? 'mr-amber' : '', String(r.rank)),
+  };
+  const RHEAD = { rr: ['#', 1], sym: ['Ticker', 1, 'l'], name: ['Company', 0, 'l'], industry: ['Industry', 1, 'l'], r10: ['2주', 1], r20: ['1개월', 1], r60: ['3개월', 1], st: ['단기 추세', 1], dtr: ['추세 변화', 1], hi60: ['60일 고점 대비', 1], dots: ['이평 상회', 0], ret: ['6월 이후', 1], rank0: ['6월 순위', 1], mcap: ['시총($B)', 1] };
+  function recentPick(all, limit) {
+    const w = limit ? 20 : st.rw, tier = limit ? '' : st.rtier, rk = 'r' + w, g = gate();
+    const scope = all.filter((x) => !x.asof && x[rk] != null && (!tier || x.tkey === tier));          // names with the latest close
+    let r = scope.filter((x) => x.st != null && x.st >= g).sort((a, b) => b[rk] - a[rk] || a.rank - b.rank).map((x, i) => Object.assign({}, x, { _rr: i + 1, _w: rk }));
+    if (limit) return r.slice(0, limit);
+    if (st.rnew) r = r.filter((x) => x.rank > TOPN);
+    if (st.q) {                                                // a search also shows names below the trend bar, unranked
+      const q = st.q.toLowerCase(), hit = (x) => x.sym.toLowerCase().includes(q) || (x.name || '').toLowerCase().includes(q);
+      r = r.filter(hit).concat(scope.filter((x) => hit(x) && !(x.st != null && x.st >= g) && !(st.rnew && x.rank <= TOPN)).map((x) => Object.assign({}, x, { _rr: null, _w: rk })));
+    } else r = r.slice(0, tier ? RTIER : RTOP);
+    const k = { rr: '_rr', rank0: 'rank' }[st.rsort] || st.rsort, d = st.rdir, ord = (x) => (x._rr == null ? 1e9 : x._rr);
+    return r.sort((a, b) => { const x = a[k], y = b[k]; if (x == null && y == null) return ord(a) - ord(b); if (x == null) return 1; if (y == null) return -1; return (typeof x === 'string' ? x.localeCompare(y) : x - y) * d || ord(a) - ord(b); });
+  }
+  dash.draw('recentrows', (el) => {
+    const s = stat('top'); const all = rows('top'); el.replaceChildren();
+    if (!all) { msgRow(el, s === 'error' ? '순위 데이터를 불러오지 못했습니다.' : '—'); return; }
+    const lim = +el.dataset.limit || 0; const cols = el.dataset.cols.split(',').map((c) => ({ f: c, label: RHEAD[c][0], sort: RHEAD[c][1], cls: RHEAD[c][2], cell: RCELL[c] }));
+    const head = el.parentNode.querySelector('#mr-rhead'); if (head) buildHead(head, cols, 'rsort');
+    const list = recentPick(all, lim);
+    if (!list.length) { msgRow(el, all.some((x) => x.st != null) ? '조건에 맞는 종목이 없습니다.' : '단기 순위 데이터가 아직 없습니다.'); return; }
+    list.forEach((r) => { const tr = h('tr', r._rr == null ? 'bench' : ''); tr.dataset.key = r.sym; cols.forEach((c) => tr.append(c.cell(r))); el.append(tr); });
+  });
+  dash.draw('recentcap', (el) => { el.textContent = '최근 ' + RW[st.rw] + ' 수익률 순 · 단기 추세점수 ' + gate() + '점 이상'; });
 
   // ---------- market-cap tiers
   dash.draw('tierrows', (el) => {
@@ -196,7 +234,9 @@
       box('볼린저 %B', [mk('span', 'pctb', F.num2(r.pctb))], ['밴드폭 ', mk('span', 'bw', F.num1(r.bw)), '%']),
       box('중심선 위 마감 · 20일', [mk('span', 'stay', F.pct0(r.stay))], ''),
       box('50일선 위 지속 · 6월 이후', [mk('span', 'persist', F.pct0(r.persist))], ''),
-      box('최대 월 기여도', [mk('span', 'conc', F.pct0(r.conc))], ['상승 월 ', mk('span', 'up', String(r.up)), '개'])
+      box('최대 월 기여도', [mk('span', 'conc', F.pct0(r.conc))], ['상승 월 ', mk('span', 'up', String(r.up)), '개']),
+      box('최근 수익률 · 1개월', [mk('span', 'r20', F.pct(r.r20), r.r20 == null ? '' : r.r20 >= 0 ? 'mr-teal' : 'mr-red')], ['2주 ', mk('span', 'r10', F.pct(r.r10)), ' · 3개월 ', mk('span', 'r60', F.pct(r.r60))]),
+      box('단기 추세점수', [mk('span', 'st', F.num1(r.st))], ['추세 변화 ', mk('span', 'dtr', r.dtr == null ? '—' : sign(r.dtr, 1)), ' · 60일 고점 ', mk('span', 'hi60', r.hi60 == null ? '—' : F.pct(r.hi60))])
     );
     const ms = months(); const mo = h('div', 'mr-stat w'); mo.append(h('p', '', '월별 수익률(%) · ' + ms.map((x) => x.label).join(' → '))); const mw = h('b');
     ms.forEach((x) => { const sp = mk('span', x.f, r[x.f] == null ? '—' : sign(r[x.f], 1), 'mr-heat'); sp.style.background = heat(r[x.f]); sp.style.marginRight = '3px'; sp.style.fontSize = '11.5px'; sp.style.minWidth = '44px'; mw.append(sp); }); mo.append(mw); g.append(mo);
@@ -219,12 +259,16 @@
     $$('.mr-page').forEach((s) => { s.hidden = s.id !== tab; });
     $$('.mr-tabs [data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
     if (link) { try { dash.setLink(tab); } catch (e) { /* link is optional */ } }
-    if (tab === 'top100') { dash.draw('secopts'); dash.draw('toprows'); } else if (tab === 'chart') chartAll(); else if (tab === 'sectors') dash.draw('secrows');
+    if (tab === 'top100') { dash.draw('secopts'); dash.draw('toprows'); } else if (tab === 'chart') chartAll(); else if (tab === 'sectors') dash.draw('secrows'); else if (tab === 'recent') { dash.draw('recentcap'); dash.draw('recentrows'); }
   }
   root.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-tab],[data-go],.mr-sort,.mr-tk,[data-range],[data-line]'); if (!t || !root.contains(t)) return;
+    const t = e.target.closest('[data-tab],[data-go],.mr-sort,.mr-tk,[data-range],[data-line],[data-rw]'); if (!t || !root.contains(t)) return;
     if (t.dataset.tab) show(t.dataset.tab, true);
     else if (t.dataset.go) show(t.dataset.go, true);
+    else if (t.classList.contains('mr-sort') && t.dataset.rsort) {
+      const k = t.dataset.rsort; if (st.rsort === k) st.rdir = -st.rdir; else { st.rsort = k; st.rdir = k === 'rr' || k === 'sym' || k === 'industry' || k === 'rank0' ? 1 : -1; }
+      dash.draw('recentrows');
+    } else if (t.dataset.rw) { st.rw = +t.dataset.rw; st.rsort = 'rr'; st.rdir = 1; $$('[data-rw]').forEach((b) => b.setAttribute('aria-pressed', String(b === t))); dash.draw('recentcap'); dash.draw('recentrows'); }
     else if (t.classList.contains('mr-sort')) {
       const k = t.dataset.sort; if (st.sort === k) st.dir = -st.dir; else { st.sort = k; st.dir = k === 'rank' || k === 'sym' || k === 'industry' ? 1 : -1; }
       dash.draw('toprows');
@@ -233,7 +277,9 @@
     else if (t.dataset.line) { const k = t.dataset.line; st.lines[k] = st.lines[k] ? 0 : 1; t.setAttribute('aria-pressed', String(!!st.lines[k])); dash.draw('pricechart'); }
   });
   const on = (sel, ev, fn) => $$(sel).forEach((e) => e.addEventListener(ev, () => fn(e)));
-  on('#mr-q', 'input', (e) => { st.q = e.value.trim(); if (st.tab !== 'top100') show('top100', true); else dash.draw('toprows'); });
+  on('#mr-q', 'input', (e) => { st.q = e.value.trim(); if (st.tab === 'recent') dash.draw('recentrows'); else if (st.tab !== 'top100') show('top100', true); else dash.draw('toprows'); });
+  on('#mr-rtier', 'change', (e) => { st.rtier = e.value; st.rsort = 'rr'; st.rdir = 1; dash.draw('recentrows'); });
+  on('#mr-rnew', 'change', (e) => { st.rnew = e.checked; dash.draw('recentrows'); });
   on('#mr-idx', 'change', (e) => { st.idx = e.value; dash.draw('toprows'); });
   on('#mr-tier', 'change', (e) => { st.tier = e.value; st.sort = 'rank'; st.dir = 1; dash.draw('secopts'); dash.draw('toprows'); });
   on('#mr-bench', 'change', (e) => { st.bench = e.checked; dash.draw('toprows'); });

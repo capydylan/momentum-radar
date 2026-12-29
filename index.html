@@ -23,9 +23,10 @@
   <nav class="mr-tabs" role="tablist" aria-label="화면">
     <button role="tab" data-tab="overview" aria-selected="true"><i>01</i>Overview</button>
     <button role="tab" data-tab="top100" aria-selected="false"><i>02</i>Top 100</button>
-    <button role="tab" data-tab="sectors" aria-selected="false"><i>03</i>Sectors</button>
-    <button role="tab" data-tab="chart" aria-selected="false"><i>04</i>Chart</button>
-    <button role="tab" data-tab="method" aria-selected="false"><i>05</i>Method</button>
+    <button role="tab" data-tab="recent" aria-selected="false"><i>03</i>Recent</button>
+    <button role="tab" data-tab="sectors" aria-selected="false"><i>04</i>Sectors</button>
+    <button role="tab" data-tab="chart" aria-selected="false"><i>05</i>Chart</button>
+    <button role="tab" data-tab="method" aria-selected="false"><i>06</i>Method</button>
   </nav>
   <div class="mr-strip"><span>US EQUITIES · NYSE / NASDAQ / AMEX · 시총 무관</span><span>6월 이후 수익률 = <b data-draw="m" data-fmt="date" data-source="meta" data-field="base" data-row="0">—</b> 종가 대비 · 전 종목 스캔 기준일 <b data-draw="m" data-fmt="date" data-source="meta" data-field="scan" data-row="0">—</b></span></div>
 
@@ -58,6 +59,12 @@
         <thead><tr><th data-field="rank">#</th><th class="l" data-field="sym">Ticker</th><th class="l" data-field="name">Company</th><th class="l" data-field="industry">Industry</th><th data-field="comp">종합</th><th data-field="ret">6월 이후</th><th data-field="trend">추세점수</th><th>이평 상회</th><th data-field="mcap">시총($B)</th></tr></thead>
         <tbody data-draw="toprows" data-limit="15" data-cols="rank,sym,name,industry,comp,ret,trend,dots,mcap"></tbody></table></div>
     </div>
+    <div class="mr-card" id="ov-recent">
+      <div class="mr-card-h"><div><p class="mr-eyebrow">Recent · 단기 추세가 살아 있는 종목 · 최근 1개월 수익률 순</p><h2>최근 강세 상위 10</h2></div><button class="mr-btn" data-go="recent">View all →</button></div>
+      <div class="mr-scroll"><table class="mr-table" data-source="top" data-row-key="sym">
+        <thead><tr><th>#</th><th class="l">Ticker</th><th class="l">Company</th><th class="l">Industry</th><th>2주</th><th>1개월</th><th>3개월</th><th>단기 추세</th><th>추세 변화</th><th>6월 이후</th><th>6월 순위</th><th>시총($B)</th></tr></thead>
+        <tbody data-draw="recentrows" data-limit="10" data-cols="rr,sym,name,industry,r10,r20,r60,st,dtr,ret,rank0,mcap"></tbody></table></div>
+    </div>
     <div class="mr-card" id="ov-tier">
       <div class="mr-card-h"><div><p class="mr-eyebrow">Size tiers · 같은 체급끼리 비교</p><h2>시총 구간별 분포와 구간 1위 · 구간마다 100위까지</h2></div><button class="mr-btn" data-go="top100">구간별 순위 →</button></div>
       <div class="mr-scroll"><table class="mr-table" data-source="tiers" data-row-key="tier">
@@ -87,6 +94,23 @@
       <div class="mr-scroll"><table class="mr-table" data-source="top" data-row-key="sym">
         <thead><tr id="mr-head"></tr></thead>
         <tbody data-draw="toprows" data-limit="0" data-cols="rank,sym,name,industry,comp,ret,months,trend,align,dots,pctb,persist,mcap,dv"></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="recent" class="mr-page" hidden>
+    <div class="mr-head">
+      <div><p class="mr-eyebrow">Recent return / Short-term trend intact</p><h1 class="mr-h1">Recent</h1></div>
+      <div class="mr-ctl">
+        <div class="mr-seg" role="group" aria-label="수익률 구간"><button data-rw="10" aria-pressed="false">2주</button><button data-rw="20" aria-pressed="true">1개월</button><button data-rw="60" aria-pressed="false">3개월</button></div>
+        <select class="dash-select" id="mr-rtier" aria-label="시총 구간"><option value="">시총 구간 전체 · Top 100</option><option value="&lt;1B">$1B 미만</option><option value="1-3B">$1–3B</option><option value="3-5B">$3–5B</option><option value="5-10B">$5–10B</option><option value="10-30B">$10–30B</option><option value="30-50B">$30–50B</option><option value="50-100B">$50–100B</option><option value="100B+">$100B 이상</option></select>
+        <label class="mr-chk"><input type="checkbox" id="mr-rnew"> 6월 이후 Top 100 제외</label>
+      </div>
+    </div>
+    <div class="mr-card" id="tb-recent">
+      <div class="mr-card-h"><div><p class="mr-eyebrow" data-draw="recentcap">최근 1개월 수익률 순 · 단기 추세점수 70점 이상</p><h2>최근에 강해진 종목</h2></div><p class="mr-note">최신 종가가 있는 추적 종목 <span data-draw="m" data-fmt="int" data-source="meta" data-field="recent" data-row="0">—</span>개 가운데 단기 추세점수가 기준 이상인 <span data-draw="m" data-fmt="int" data-source="meta" data-field="recent_q" data-row="0">—</span>개를 고른 구간의 수익률 순으로 세웁니다 · 2주·1개월·3개월은 10·20·60거래일 수익률 · 추세 변화는 6월 기준 추세점수가 20거래일 전보다 오른 폭 · 6월 순위는 Top 100 탭의 전체 순위 · 시총 구간을 고르면 그 구간 안에서 50위까지</p></div>
+      <div class="mr-scroll"><table class="mr-table" data-source="top" data-row-key="sym">
+        <thead><tr id="mr-rhead"></tr></thead>
+        <tbody data-draw="recentrows" data-limit="0" data-cols="rr,sym,name,industry,r10,r20,r60,st,dtr,hi60,ret,rank0,mcap"></tbody></table></div>
     </div>
   </section>
 
@@ -151,6 +175,15 @@
       <p>종합점수 = √(수익률 백분위 × 추세 백분위). 기하평균이라 한쪽만 강하면 점수가 크게 깎이고, 둘 다 상위여야 올라갑니다. 이 점수로 1위부터 100위까지 세웁니다.</p>
       <h2>시총 구간</h2>
       <p>시총이 작을수록 수익률 분포의 꼬리가 두껍고 변동성이 커서, 전 종목을 한 줄로 세우면 상위가 소형주로 채워집니다. 그래서 $1B 미만, $1–3B, $3–5B, $5–10B, $10–30B, $30–50B, $50–100B, $100B 이상 여덟 구간으로 나눠 구간 안에서 수익률·추세 백분위를 다시 매기고, 같은 식으로 구간 종합점수를 내 구간마다 1위부터 100위까지 세웁니다. 추적 종목의 구간은 최신 시총(스캔 기준일 시총 × 그 뒤 주가 변화)으로 다시 정합니다. $30B 이상 세 구간은 구간 전체가 130~150종목이라 100위는 구간 하위권까지 내려갑니다. 시총 가중은 종목 순위에는 쓰지 않고 섹터 표의 시총가중 수익률에만 씁니다.</p>
+      <h2>단기 순위 · Recent</h2>
+      <p>6월 이후 수익률을 축으로 쓰면 최근에 강해진 종목이 묻힙니다. Recent 탭은 단기 추세가 살아 있는 종목, 곧 아래 단기 추세점수가 <b data-draw="m" data-fmt="int" data-source="meta" data-field="st_gate" data-row="0">—</b>점 이상인 종목만 남기고 최근 구간 수익률(2주·1개월·3개월 = 10·20·60거래일) 순으로 세웁니다. 6월 이후로는 평범해도 최근에 박스권을 뚫고 올라온 종목이 위로 옵니다. 추세점수를 수익률과 곱하지 않고 통과 기준으로만 쓰는 이유는, 이평선 구조가 완벽한 종목이 많아 점수 상단이 몰려 있어서 곱하면 고점에서 몇 % 쉬는 급등주가 밀려나기 때문입니다. 대상은 최신 종가가 있는 추적 종목입니다. 추적 밖 종목은 종가가 스캔 기준일에 멈춰 있어 같은 구간으로 비교할 수 없습니다.</p>
+      <table class="mr-wt"><thead><tr><th>항목</th><th>배점</th><th>판정</th></tr></thead><tbody>
+        <tr><td>단기 정배열</td><td>24</td><td>5&gt;10, 10&gt;20, 20&gt;50일선 각 8점</td></tr>
+        <tr><td>종가 위치</td><td>20</td><td>종가가 5·10·20·50일선 위에 있으면 각 5점</td></tr>
+        <tr><td>기울기</td><td>18</td><td>10·20·50일선이 5거래일 전보다 높으면 각 6점</td></tr>
+        <tr><td>볼린저밴드</td><td>20</td><td>종가가 중심선 위 5점, 최근 10일 중 중심선 위에서 마감한 비율 × 7점, %B × 8점</td></tr>
+        <tr><td>신고가 근접</td><td>18</td><td>종가가 최근 60거래일 최고 종가와 같으면 18점, 15% 이상 아래면 0점, 그 사이는 비례</td></tr></tbody></table>
+      <p>추세 변화 칸은 위쪽 100점짜리 추세점수(6월 기준)가 20거래일 전보다 얼마나 올랐는지입니다. 순위에는 넣지 않고, 원래 강하던 종목과 새로 강해진 종목을 가르는 값입니다. 칸 제목을 누르면 추세가 가장 많이 좋아진 순으로 볼 수 있고, "6월 이후 Top 100 제외"를 켜면 기존 순위에 없던 종목만 남습니다. 인수 발표처럼 하루에 뛴 뒤 멈춘 종목도 구간 수익률이 높으면 올라오므로 차트로 확인이 필요합니다.</p>
       <h2>데이터와 한계</h2>
       <ul>
         <li>전 종목 일별 시세는 Nasdaq 스크리너를 매일 저장해 온 공개 GitHub 저장소 두 곳의 기록에서 복원했습니다. 두 저장소 모두 스캔 기준일 이후 갱신이 멈춰 있어, 그 뒤 종가는 추적 종목만 FinancialContent·StockInvest의 종목별 일별 시세로 채웁니다.</li>

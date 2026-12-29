@@ -96,7 +96,7 @@ def url(s, src, n, exch, tag):
 def choose(s, prefer, hist, exch, cold=()):
     """next page for a symbol: a site not tried yet (the preferred one first), then other spellings, then one last-resort page; None = give up"""
     h = hist.get(s, []); fc_ok = exch.get(s) in FC and s.isalnum()
-    if h and s in cold: return None                      # a name without a close for over six sessions gets one try a run
+    if len(h) >= 2 and s in cold: return None            # a name without a close for over six sessions gets two tries a run
     for src in [prefer] + [x for x in ('fc', 'si') if x != prefer]:
         if src not in h and (src != 'fc' or fc_ok): return src
     if h.count('si') < 3: return 'si'
