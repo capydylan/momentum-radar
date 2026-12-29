@@ -104,6 +104,15 @@ def choose(s, prefer, hist, exch, cold=()):
     if 'sa' not in h: return 'sa'
     return None
 
+def stdin_lines():
+    """the lines given on stdin; nothing when stdin is a terminal or an open pipe that stays silent"""
+    if sys.stdin is None or sys.stdin.isatty(): return []
+    try:
+        import select
+        if not select.select([sys.stdin], [], [], 1.0)[0]: return []
+    except Exception: pass
+    return list(sys.stdin)
+
 def load_run(exp):
     os.makedirs(RUN, exist_ok=True)
     qf = os.path.join(RUN, 'quotes.txt'); kf = os.path.join(RUN, 'queue.json')
@@ -119,7 +128,7 @@ def cmd_next(n_fc, n_si):
     syms, exch = read_tracked(); px, last, xint = read_series()
     if exp.year > max(d.year for d in HOL): print('! the holiday list in build_panel.py ends before %d: extend HOL' % exp.year)
     notes = []; said = set()
-    for l in ([] if sys.stdin.isatty() else sys.stdin):
+    for l in stdin_lines():
         l = l.strip()
         if not l or l.startswith('#') or '|' not in l: continue
         st['seen'] += 1
