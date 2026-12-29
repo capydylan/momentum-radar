@@ -1,0 +1,10 @@
+[
+{"tier":"$1B 미만","key":"<1B","n":1220,"med":-24.0,"p90":29.6,"p98":95.7,"tmed":20.0,"t90":2.0,"a200":20.0,"tracked":118,"shown":100,"fresh":98,"outside":0,"cut":89.5,"lead":"SGHT","lead_ret":208.4,"next":"RCEL · EDHL · CLMB · CARL"},
+{"tier":"$1–3B","key":"1-3B","n":708,"med":-10.8,"p90":43.0,"p98":104.9,"tmed":25.9,"t90":2.7,"a200":26.0,"tracked":123,"shown":100,"fresh":100,"outside":0,"cut":84.1,"lead":"RPD","lead_ret":156.9,"next":"RSKD · ARDT · PUBM · AZTA"},
+{"tier":"$3–5B","key":"3-5B","n":339,"med":-5.8,"p90":46.5,"p98":128.2,"tmed":30.9,"t90":6.8,"a200":36.0,"tracked":115,"shown":100,"fresh":99,"outside":0,"cut":68.6,"lead":"APPN","lead_ret":144.0,"next":"MGNI · PRCH · VRDN · XERS"},
+{"tier":"$5–10B","key":"5-10B","n":410,"med":-4.2,"p90":45.8,"p98":97.1,"tmed":33.5,"t90":3.4,"a200":39.0,"tracked":122,"shown":100,"fresh":100,"outside":0,"cut":74.5,"lead":"ANF","lead_ret":150.0,"next":"QLYS · TENB · HAE · CON"},
+{"tier":"$10–30B","key":"10-30B","n":436,"med":-1.7,"p90":31.8,"p98":76.8,"tmed":38.7,"t90":7.1,"a200":42.0,"tracked":119,"shown":100,"fresh":100,"outside":0,"cut":75.4,"lead":"NTSK","lead_ret":232.6,"next":"S · GKOS · HNGE · ICLR"},
+{"tier":"$30–50B","key":"30-50B","n":130,"med":6.4,"p90":43.0,"p98":93.5,"tmed":61.4,"t90":10.0,"a200":59.0,"tracked":129,"shown":100,"fresh":100,"outside":0,"cut":23.5,"lead":"ZS","lead_ret":107.4,"next":"OKTA · BIIB · SN · RBRK"},
+{"tier":"$50–100B","key":"50-100B","n":150,"med":4.4,"p90":35.7,"p98":51.1,"tmed":60.7,"t90":6.0,"a200":59.0,"tracked":150,"shown":100,"fresh":100,"outside":0,"cut":31.6,"lead":"ONC","lead_ret":55.2,"next":"HUM · MSI · RBLX · ARGX"},
+{"tier":"$100B 이상","key":"100B+","n":161,"med":3.0,"p90":35.7,"p98":49.2,"tmed":58.3,"t90":6.2,"a200":58.0,"tracked":159,"shown":100,"fresh":100,"outside":0,"cut":36.1,"lead":"PANW","lead_ret":77.5,"next":"REGN · TMO · NET · ANET"}
+]

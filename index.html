@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Momentum Radar · 수익률×추세 순위</title>
+<meta name="description" content="미국 상장 주식을 6월 이후 수익률과 이동평균선·볼린저밴드 추세 점수로 함께 줄 세운 순위 대시보드. 전체 Top 100과 시총 구간별 100위, 섹터·업종 표, 종목별 이평선·볼린저밴드 차트를 탭으로 본다. 어두운 남색 바탕에 청록 포인트를 쓴 터미널풍 화면. 모멘텀 스크리너, 추세 추종 랭킹, 상대강도 순위표.">
+<link rel="stylesheet" href="app.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+</head>
+<body>
+<div class="mr">
+  <header class="mr-top">
+    <div class="mr-brand">
+      <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true"><path d="M1 15h5l3-9 5 15 4-11 2 5h5" stroke="#5fd4bd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="mr-word">MOMENTUM<b>RADAR</b></span><span class="mr-sub">TREND × RETURN</span>
+    </div>
+    <div class="mr-top-r">
+      <label class="mr-search"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="5" stroke="#8e9db2" stroke-width="1.5"/><path d="M11 11l4 4" stroke="#8e9db2" stroke-width="1.5" stroke-linecap="round"/></svg><input id="mr-q" type="search" placeholder="티커·종목명 검색…" aria-label="티커 또는 종목명 검색"></label>
+      <div class="mr-snap"><span>SNAPSHOT · <b data-draw="m" data-fmt="date" data-source="meta" data-field="asof" data-row="0">—</b></span><span>미국장 종가 기준</span></div>
+    </div>
+  </header>
+  <nav class="mr-tabs" role="tablist" aria-label="화면">
+    <button role="tab" data-tab="overview" aria-selected="true"><i>01</i>Overview</button>
+    <button role="tab" data-tab="top100" aria-selected="false"><i>02</i>Top 100</button>
+    <button role="tab" data-tab="sectors" aria-selected="false"><i>03</i>Sectors</button>
+    <button role="tab" data-tab="chart" aria-selected="false"><i>04</i>Chart</button>
+    <button role="tab" data-tab="method" aria-selected="false"><i>05</i>Method</button>
+  </nav>
+  <div class="mr-strip"><span>US EQUITIES · NYSE / NASDAQ / AMEX · 시총 무관</span><span>6월 이후 수익률 = <b data-draw="m" data-fmt="date" data-source="meta" data-field="base" data-row="0">—</b> 종가 대비 · 전 종목 스캔 기준일 <b data-draw="m" data-fmt="date" data-source="meta" data-field="scan" data-row="0">—</b></span></div>
+
+  <section id="overview" class="mr-page">
+    <div class="mr-head">
+      <div><p class="mr-eyebrow">US Equities / Return × Trend</p><h1 class="mr-h1">Overview</h1></div>
+      <p class="mr-note"><span data-draw="m" data-fmt="int" data-source="meta" data-field="universe" data-row="0">—</span>종목 스캔 · 추적 <span data-draw="m" data-fmt="int" data-source="meta" data-field="tracked" data-row="0">—</span>종목 중 <span data-draw="m" data-fmt="int" data-source="meta" data-field="fresh" data-row="0">—</span>종목 최신 종가 반영</p>
+    </div>
+    <p class="mr-lede">6월 이후 유니버스 중앙 수익률은 <b data-draw="m" data-fmt="pct" data-source="meta" data-field="u_med" data-row="0">—</b>, 200일선 위에 있는 종목은 <b data-draw="m" data-fmt="pct0" data-source="meta" data-field="u_a200" data-row="0">—</b>입니다. 수익률과 추세를 함께 충족한 Top 100의 중앙 수익률은 <b data-draw="m" data-fmt="pct" data-source="meta" data-field="t_med" data-row="0">—</b>, 평균 추세점수는 <b data-draw="m" data-fmt="num1" data-source="meta" data-field="t_trend" data-row="0">—</b>점입니다.</p>
+    <div class="mr-kpis">
+      <div class="mr-kpi" id="kpi-lead"><p class="mr-eyebrow">Rank #1 · 종합점수</p>
+        <div class="mr-kpi-row"><b class="mr-kpi-v" data-draw="m" data-source="meta" data-field="lead" data-row="0">—</b><span class="mr-kpi-tag mr-amber" data-draw="m" data-fmt="num1" data-source="meta" data-field="lead_comp" data-row="0">—</span></div>
+        <p class="mr-kpi-sub">6월 이후 <span data-draw="m" data-fmt="pct" data-source="meta" data-field="lead_ret" data-row="0">—</span></p></div>
+      <div class="mr-kpi" id="kpi-top"><p class="mr-eyebrow">Top 100 중앙 수익률 · 6월 이후</p>
+        <div class="mr-kpi-row"><b class="mr-kpi-v mr-teal" data-draw="m" data-fmt="pct" data-source="meta" data-field="t_med" data-row="0">—</b><span class="mr-kpi-tag mr-teal">TOP 100</span></div>
+        <p class="mr-kpi-sub">100위 수익률 하한 <span data-draw="m" data-fmt="pct" data-source="meta" data-field="cut_ret" data-row="0">—</span> · 종합점수 컷 <span data-draw="m" data-fmt="num1" data-source="meta" data-field="cut" data-row="0">—</span></p></div>
+      <div class="mr-kpi" id="kpi-univ"><p class="mr-eyebrow">유니버스 중앙 수익률 · 6월 이후</p>
+        <div class="mr-kpi-row"><b class="mr-kpi-v" data-draw="m" data-fmt="pct" data-source="meta" data-field="u_med" data-row="0">—</b><span class="mr-kpi-tag mr-red">UNIVERSE</span></div>
+        <p class="mr-kpi-sub">상승 종목 비율 <span data-draw="m" data-fmt="pct0" data-source="meta" data-field="u_up" data-row="0">—</span> · 상위 10% 선 <span data-draw="m" data-fmt="pct" data-source="meta" data-field="u_p90" data-row="0">—</span></p></div>
+      <div class="mr-kpi" id="kpi-breadth"><p class="mr-eyebrow">추세점수 90점 이상</p>
+        <div class="mr-kpi-row"><b class="mr-kpi-v" data-draw="m" data-fmt="int" data-source="meta" data-field="u_t90" data-row="0">—</b><span class="mr-kpi-tag mr-amber">STRONG TREND</span></div>
+        <p class="mr-kpi-sub">50일선 상회 <span data-draw="m" data-fmt="pct0" data-source="meta" data-field="u_a50" data-row="0">—</span> · 200일선 상회 <span data-draw="m" data-fmt="pct0" data-source="meta" data-field="u_a200" data-row="0">—</span></p></div>
+      <div class="mr-kpi" id="kpi-ind"><p class="mr-eyebrow">Top 100 최다 업종</p>
+        <div class="mr-kpi-row"><b class="mr-kpi-v" style="font-size:20px" data-draw="leadind" data-source="leadind" data-field="name" data-row="0">—</b><span class="mr-kpi-tag mr-teal" data-draw="leadindn" data-source="leadind" data-field="n" data-row="0">—</span></div>
+        <p class="mr-kpi-sub">Top 100 안에 든 종목 수 기준</p></div>
+    </div>
+    <div class="mr-card" id="ov-top">
+      <div class="mr-card-h"><div><p class="mr-eyebrow">Return × Trend · 교집합</p><h2>종합 순위 상위 15</h2></div><button class="mr-btn" data-go="top100">View all →</button></div>
+      <div class="mr-scroll"><table class="mr-table" data-source="top" data-row-key="sym">
+        <thead><tr><th data-field="rank">#</th><th class="l" data-field="sym">Ticker</th><th class="l" data-field="name">Company</th><th class="l" data-field="industry">Industry</th><th data-field="comp">종합</th><th data-field="ret">6월 이후</th><th data-field="trend">추세점수</th><th>이평 상회</th><th data-field="mcap">시총($B)</th></tr></thead>
+        <tbody data-draw="toprows" data-limit="15" data-cols="rank,sym,name,industry,comp,ret,trend,dots,mcap"></tbody></table></div>
+    </div>
+    <div class="mr-card" id="ov-tier">
+      <div class="mr-card-h"><div><p class="mr-eyebrow">Size tiers · 같은 체급끼리 비교</p><h2>시총 구간별 분포와 구간 1위 · 구간마다 100위까지</h2></div><button class="mr-btn" data-go="top100">구간별 순위 →</button></div>
+      <div class="mr-scroll"><table class="mr-table" data-source="tiers" data-row-key="tier">
+        <thead><tr><th class="l" data-field="tier">시총 구간</th><th data-field="n">종목 수</th><th data-field="med">중앙 수익률</th><th data-field="p90">상위 10% 선</th><th data-field="p98">상위 2% 선</th><th data-field="tmed">추세점수 중앙</th><th data-field="t90">추세 90+ 비율</th><th data-field="a200">200일선 상회</th><th data-field="fresh">Top 100 최신 종가</th><th class="l" data-field="lead">구간 1위</th><th data-field="lead_ret">6월 이후</th><th class="l" data-field="next">2–5위</th></tr></thead>
+        <tbody data-draw="tierrows"></tbody></table></div>
+    </div>
+    <div class="mr-card" id="ov-sec">
+      <div class="mr-card-h"><div><p class="mr-eyebrow">Sector strength · 유니버스 전체</p><h2>섹터별 6월 이후 중앙 수익률</h2></div><button class="mr-btn" data-go="sectors">View all →</button></div>
+      <div class="mr-scroll"><table class="mr-table" data-source="sectors" data-row-key="kind,name">
+        <thead><tr><th class="l" data-field="name">Sector</th><th data-field="n">종목 수</th><th data-field="med">중앙 수익률</th><th data-field="capw">시총가중</th><th data-field="a50">50일선 상회</th><th data-field="a200">200일선 상회</th><th data-field="trend">평균 추세</th><th data-field="top">Top 100</th><th class="l" data-field="lead">대표</th></tr></thead>
+        <tbody data-draw="secrows" data-kind="sector" data-limit="12"></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="top100" class="mr-page" hidden>
+    <div class="mr-head">
+      <div><p class="mr-eyebrow">Return × Trend / Ranking</p><h1 class="mr-h1">Top 100</h1></div>
+      <div class="mr-ctl">
+        <select class="dash-select" id="mr-tier" aria-label="시총 구간"><option value="">시총 구간 전체 · Top 100</option><option value="&lt;1B">$1B 미만</option><option value="1-3B">$1–3B</option><option value="3-5B">$3–5B</option><option value="5-10B">$5–10B</option><option value="10-30B">$10–30B</option><option value="30-50B">$30–50B</option><option value="50-100B">$50–100B</option><option value="100B+">$100B 이상</option></select>
+        <select class="dash-select" id="mr-sector" data-draw="secopts" data-source="top" aria-label="섹터"></select>
+        <select class="dash-select" id="mr-idx" aria-label="지수 편입"><option value="">지수 전체</option><option value="S&amp;P500">S&amp;P 500</option><option value="NDX">Nasdaq-100</option><option value="DOW">Dow 30</option></select>
+        <label class="mr-chk"><input type="checkbox" id="mr-bench"> 순위 밖 후보 포함</label>
+      </div>
+    </div>
+    <div class="mr-card" id="tb-top">
+      <div class="mr-card-h"><div><p class="mr-eyebrow">6월 이후 수익률 백분위 × 추세 백분위</p><h2>수익률과 추세가 함께 강한 종목</h2></div><p class="mr-note">시총 구간을 고르면 그 구간 안에서 다시 매긴 백분위로 100위까지 보여줍니다 · 티커 옆 날짜는 그날 종가 기준(최신 종가 수집 대기) · 이평 상회 칸은 5·10·20·50·100·200일선 순서 · 월별 칸은 해당 월 수익률(%)</p></div>
+      <div class="mr-scroll"><table class="mr-table" data-source="top" data-row-key="sym">
+        <thead><tr id="mr-head"></tr></thead>
+        <tbody data-draw="toprows" data-limit="0" data-cols="rank,sym,name,industry,comp,ret,months,trend,align,dots,pctb,persist,mcap,dv"></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="sectors" class="mr-page" hidden>
+    <div class="mr-head">
+      <div><p class="mr-eyebrow">Universe / Sector &amp; industry</p><h1 class="mr-h1">Sectors</h1></div>
+      <p class="mr-note">유동성 하한을 통과한 전 종목 기준 · 스캔 기준일 <span data-draw="m" data-fmt="date" data-source="meta" data-field="scan" data-row="0">—</span> · Top 100 칸만 최신 종가 기준</p>
+    </div>
+    <div class="mr-card" id="sec-sector">
+      <div class="mr-card-h"><div><p class="mr-eyebrow">Sector</p><h2>섹터 순위 · 6월 이후 중앙 수익률 순</h2></div></div>
+      <div class="mr-scroll"><table class="mr-table" data-source="sectors" data-row-key="kind,name">
+        <thead><tr><th class="l" data-field="name">Sector</th><th data-field="n">종목 수</th><th data-field="med">중앙 수익률</th><th data-field="avg">평균</th><th data-field="capw">시총가중</th><th data-field="up">상승 비율</th><th data-field="a50">50일선 상회</th><th data-field="a200">200일선 상회</th><th data-field="trend">평균 추세</th><th data-field="t90">추세 90+</th><th data-field="top">Top 100</th><th class="l" data-field="lead">대표</th></tr></thead>
+        <tbody data-draw="secrows" data-kind="sector" data-limit="0" data-full="1"></tbody></table></div>
+    </div>
+    <div class="mr-card" id="sec-industry">
+      <div class="mr-card-h"><div><p class="mr-eyebrow">Industry · 종목 수 12개 이상</p><h2>업종 순위 · 6월 이후 중앙 수익률 순</h2></div></div>
+      <div class="mr-scroll"><table class="mr-table" data-source="sectors" data-row-key="kind,name">
+        <thead><tr><th class="l" data-field="name">Industry</th><th data-field="n">종목 수</th><th data-field="med">중앙 수익률</th><th data-field="avg">평균</th><th data-field="capw">시총가중</th><th data-field="up">상승 비율</th><th data-field="a50">50일선 상회</th><th data-field="a200">200일선 상회</th><th data-field="trend">평균 추세</th><th data-field="t90">추세 90+</th><th data-field="top">Top 100</th><th class="l" data-field="lead">대표</th></tr></thead>
+        <tbody data-draw="secrows" data-kind="industry" data-limit="0" data-full="1"></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="chart" class="mr-page" hidden>
+    <div class="mr-head">
+      <div><p class="mr-eyebrow">Price / Moving averages / Bollinger</p><h1 class="mr-h1" data-draw="charttitle" data-source="top">—</h1></div>
+      <div class="mr-ctl">
+        <select class="dash-select" id="mr-ticker" data-draw="tickers" data-source="top" aria-label="종목"></select>
+        <div class="mr-seg" role="group" aria-label="기간"><button data-range="63" aria-pressed="false">3M</button><button data-range="126" aria-pressed="true">6M</button><button data-range="250" aria-pressed="false">1Y</button></div>
+      </div>
+    </div>
+    <div class="mr-two">
+      <div class="mr-card" id="ch-price">
+        <div class="mr-card-h"><div><p class="mr-eyebrow">분할 조정 종가 · 이동평균 · 볼린저밴드(20, 2σ)</p><h2>가격과 추세선</h2></div>
+          <div class="mr-chips" role="group" aria-label="표시할 선">
+            <button class="mr-chip" style="--c:#e9b656" data-line="5" aria-pressed="true">5</button><button class="mr-chip" style="--c:#ea9ac2" data-line="10" aria-pressed="true">10</button><button class="mr-chip" style="--c:#5fd4bd" data-line="20" aria-pressed="true">20</button><button class="mr-chip" style="--c:#7aa2f7" data-line="50" aria-pressed="true">50</button><button class="mr-chip" style="--c:#b79cf5" data-line="100" aria-pressed="true">100</button><button class="mr-chip" style="--c:#f2787c" data-line="200" aria-pressed="true">200</button><button class="mr-chip" style="--c:#4b6079" data-line="bb" aria-pressed="true">BB</button>
+          </div></div>
+        <div class="mr-chartbox" data-draw="pricechart" data-source="series"></div>
+      </div>
+      <div class="mr-card" id="ch-stats">
+        <div class="mr-card-h"><div><p class="mr-eyebrow">Snapshot</p><h2>추세 지표</h2></div></div>
+        <div data-draw="stats" data-source="top"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="method" class="mr-page" hidden>
+    <div class="mr-head"><div><p class="mr-eyebrow">How the ranking is built</p><h1 class="mr-h1">Method</h1></div></div>
+    <div class="mr-doc">
+      <h2>유니버스</h2>
+      <p>NYSE·Nasdaq·AMEX에 상장된 보통주와 ADR 전부입니다. 시가총액 조건은 없습니다. 워런트·유닛·권리·우선주·채권·폐쇄형 펀드는 제외하고, 이평선이 의미를 갖도록 주가 <b data-draw="m" data-fmt="usd" data-source="meta" data-field="min_px" data-row="0">—</b> 미만 또는 20일 평균 거래대금 <b data-draw="m" data-fmt="usdm" data-source="meta" data-field="min_dv" data-row="0">—</b> 미만인 종목만 뺍니다. 같은 회사의 복수 클래스는 거래대금이 큰 쪽 하나만 남깁니다.</p>
+      <h2>수익률 축</h2>
+      <p>6월 이후 수익률은 5월 마지막 거래일 종가 대비 최신 종가의 가격 수익률입니다(배당 제외, 액면분할·병합 조정). 유니버스 안에서의 백분위를 씁니다. 6월 이후 상장 종목은 기준가가 없어 순위에서 빠집니다.</p>
+      <h2>추세 축 · 100점</h2>
+      <table class="mr-wt"><thead><tr><th>항목</th><th>배점</th><th>판정</th></tr></thead><tbody>
+        <tr><td>정배열</td><td>25</td><td>5&gt;10, 10&gt;20, 20&gt;50, 50&gt;100, 100&gt;200일선 각 5점</td></tr>
+        <tr><td>종가 위치</td><td>24</td><td>종가가 5·10·20·50·100·200일선 위에 있으면 각 4점</td></tr>
+        <tr><td>기울기</td><td>16</td><td>20·50일선은 5거래일 전보다, 100·200일선은 10거래일 전보다 높으면 각 4점</td></tr>
+        <tr><td>볼린저밴드</td><td>20</td><td>종가가 중심선 위 6점, 최근 20일 중 중심선 위에서 마감한 비율 × 9점, %B × 5점</td></tr>
+        <tr><td>지속성</td><td>15</td><td>6월 이후 거래일 중 종가가 50일선 위였던 비율 × 15점</td></tr></tbody></table>
+      <p>특정 월에만 수익률이 몰린 종목은 지속성과 정배열·기울기 항목에서 점수가 깎입니다. 월별 수익률 칸으로 쏠림을 직접 확인할 수 있습니다. 상장 200거래일 미만이라 200일선이 없는 종목은 계산 가능한 항목만으로 100점 환산합니다.</p>
+      <h2>종합 순위</h2>
+      <p>종합점수 = √(수익률 백분위 × 추세 백분위). 기하평균이라 한쪽만 강하면 점수가 크게 깎이고, 둘 다 상위여야 올라갑니다. 이 점수로 1위부터 100위까지 세웁니다.</p>
+      <h2>시총 구간</h2>
+      <p>시총이 작을수록 수익률 분포의 꼬리가 두껍고 변동성이 커서, 전 종목을 한 줄로 세우면 상위가 소형주로 채워집니다. 그래서 $1B 미만, $1–3B, $3–5B, $5–10B, $10–30B, $30–50B, $50–100B, $100B 이상 여덟 구간으로 나눠 구간 안에서 수익률·추세 백분위를 다시 매기고, 같은 식으로 구간 종합점수를 내 구간마다 1위부터 100위까지 세웁니다. 추적 종목의 구간은 최신 시총(스캔 기준일 시총 × 그 뒤 주가 변화)으로 다시 정합니다. $30B 이상 세 구간은 구간 전체가 130~150종목이라 100위는 구간 하위권까지 내려갑니다. 시총 가중은 종목 순위에는 쓰지 않고 섹터 표의 시총가중 수익률에만 씁니다.</p>
+      <h2>데이터와 한계</h2>
+      <ul>
+        <li>전 종목 일별 시세는 Nasdaq 스크리너를 매일 저장해 온 공개 GitHub 저장소 두 곳의 기록에서 복원했습니다. 두 저장소 모두 스캔 기준일 이후 갱신이 멈춰 있어, 그 뒤 종가는 추적 종목만 FinancialContent·StockInvest의 종목별 일별 시세로 채웁니다.</li>
+        <li>추적 종목은 스캔 기준일의 전체 종합 상위 130개, 시총 구간별 상위 120개($30B 이상 세 구간은 구간 전체), 그리고 수익률은 상위인데 추세가 한 단계 모자란 잠재 후보입니다. 순위는 이 추적 종목 안에서 최신 종가로 다시 세운 결과라, 추적 밖에서 급등한 종목은 다음 전 종목 스캔 전까지 빠질 수 있습니다. 추적 밖 종목 가운데 마지막으로 확인된 점수가 구간 100위 컷보다 높은 종목은 현재 <b data-draw="m" data-fmt="int" data-source="meta" data-field="outside" data-row="0">—</b>개입니다.</li>
+        <li>백분위의 비교 대상인 추적 밖 종목과 섹터 표는 스캔 기준일 값입니다. 최신 종가가 반영된 종목은 유니버스의 <b data-draw="m" data-fmt="pct0" data-source="meta" data-field="fresh_share" data-row="0">—</b>입니다.</li>
+        <li>최신 종가를 아직 받지 못한 추적 종목은 마지막으로 확인된 종가 기준 값으로 순위에 두고 티커 옆에 그 날짜를 표시합니다. 10거래일 넘게 갱신되지 않으면 순위에서 뺍니다.</li>
+        <li>9월 하순 이후 저장소 기록은 시간외 체결가가 섞여 있어, 다음 날 등락률로 공식 종가를 역산해 썼습니다. 분할·병합은 거래소 조정 전일종가와 주식 수 변화로 판정했고, 판정이 안 되는 급변은 실제 가격 변동으로 남겼습니다.</li>
+        <li>종목별 일별 시세는 한 번에 최근 5거래일 또는 12거래일치만 읽습니다. 5거래일치만 읽은 종목은 스캔 기준일과의 사이에 빈 2거래일(12월 17·18일)을 앞뒤 종가로 보간했고, 12거래일치로 다시 읽으면 실제 종가로 바뀝니다. 차트 탭의 Snapshot에 종목별 표시가 있습니다.</li>
+      </ul>
+      <h2>출처</h2>
+      <ul>
+        <li>전 종목 일별 스냅샷: <a href="https://github.com/rreichel3/US-Stock-Symbols" target="_blank" rel="noopener">rreichel3/US-Stock-Symbols</a>, <a href="https://github.com/Ate329/top-us-stock-tickers" target="_blank" rel="noopener">Ate329/top-us-stock-tickers</a> (Nasdaq 스크리너 기록)</li>
+        <li>추적 종목 최근 종가: <a href="https://www.financialcontent.com/" target="_blank" rel="noopener">FinancialContent</a>, <a href="https://stockinvest.us/" target="_blank" rel="noopener">StockInvest.us</a> 종목별 일별 시세 (보조: <a href="https://stockanalysis.com/" target="_blank" rel="noopener">StockAnalysis</a>)</li>
+        <li>지수 구성종목: <a href="https://github.com/yfiua/index-constituents" target="_blank" rel="noopener">yfiua/index-constituents</a></li>
+      </ul>
+      <p class="mr-foot">데이터 생성 <span data-draw="m" data-field="built">—</span> · 추적 <span data-draw="m" data-fmt="int" data-field="tracked">—</span>종목 중 최신 종가 <span data-draw="m" data-fmt="int" data-field="fresh">—</span> · 수집 대기 <span data-draw="m" data-fmt="int" data-field="stale">—</span> · 최근 20거래일 안에 보간이 있는 종목 <span data-draw="m" data-fmt="int" data-field="interp">—</span></p>
+    </div>
+  </section>
+</div>
+<script src="dash-shim.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

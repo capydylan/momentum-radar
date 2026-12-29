@@ -1,0 +1,3 @@
+[
+{"asof":"2026-12-28","scan":"2026-12-16","base":"2026-05-29","since":"6월 이후","months":"2026-06,2026-07,2026-08,2026-09,2026-10,2026-11,2026-12","universe":3600,"tracked":1035,"fresh":1032,"stale":3,"fresh_share":29.0,"tier_top":100,"min_dv":1.0,"min_px":1.0,"u_med":-8.4,"u_p90":36.8,"u_up":38.0,"u_t90":161,"u_a200":33.0,"u_a50":30.0,"t_med":90.5,"t_avg":103.3,"t_trend":93.0,"cut":95.0,"cut_ret":44.0,"lead":"SGHT","lead_ret":208.4,"lead_comp":99.7,"official":313,"interp":719,"outside":0,"built":"2026-12-29T06:37Z"}
+]
